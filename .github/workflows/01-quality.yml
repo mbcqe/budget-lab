@@ -1,0 +1,22 @@
+name: Quality CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unit tests — money, invalid input, monthly budgets and HTML escaping
+        run: python -m unittest discover -s tests -v
+      - name: Generate report for integration verification
+        run: python budget.py --input data/transactions.csv --budget data/budget.json --output quality-output
+      - name: Independently reconcile generated report against CSV and limits
+        run: python audit_report.py --input data/transactions.csv --budget data/budget.json --output quality-output
